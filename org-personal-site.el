@@ -681,6 +681,42 @@ This is called after org-publish has generated the HTML."
     (setq text (replace-regexp-in-string "'" "&apos;" text))
     text))
 
+;;; Sitemap and robots.txt
+
+(defun org-personal-site--generate-sitemap ()
+  "Generate sitemap.xml and robots.txt in the output directory.
+The sitemap lists every HTML page in the output directory, except files
+under `links/' and `media/'.  An index.html file is listed as its
+directory URL.  Does nothing when `org-personal-site-url' is empty,
+because search engines need absolute URLs."
+  (if (string-empty-p org-personal-site-url)
+      (org-personal-site--message "Skipped sitemap: org-personal-site-url is not set")
+    (let* ((output-dir (file-name-as-directory
+                        (expand-file-name org-personal-site-output-dir)))
+           (site-url (string-trim-right org-personal-site-url "/"))
+           (pages (seq-remove
+                   (lambda (rel)
+                     (string-match-p "\\`\\(?:links\\|media\\|\\.git\\)/" rel))
+                   (mapcar (lambda (f) (file-relative-name f output-dir))
+                           (directory-files-recursively output-dir "\\.html\\'"))))
+           (sitemap-file (expand-file-name "sitemap.xml" output-dir))
+           (robots-file (expand-file-name "robots.txt" output-dir)))
+      (with-temp-buffer
+        (insert "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        (insert "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
+        (dolist (rel (sort pages #'string<))
+          (let ((path (cond ((string= rel "index.html") "")
+                            ((string-suffix-p "/index.html" rel) (substring rel 0 -10))
+                            (t rel))))
+            (insert (format "  <url><loc>%s/%s</loc></url>\n"
+                            site-url (org-personal-site--escape-xml path)))))
+        (insert "</urlset>\n")
+        (write-region (point-min) (point-max) sitemap-file nil 'silent))
+      (write-region (format "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" site-url)
+                    nil robots-file nil 'silent)
+      (org-personal-site--message "Sitemap generated: %s (%d pages)"
+                                  sitemap-file (length pages)))))
+
 ;;; Build Configuration
 
 (defun org-personal-site--cleanup-orphaned-files ()
@@ -1138,7 +1174,8 @@ See also: `org-personal-site-deploy', `org-personal-site-preview'."
       ;; Generate RSS
       (org-personal-site--generate-rss)
 
-      
+      ;; Generate sitemap.xml and robots.txt
+      (org-personal-site--generate-sitemap)
 
       ;; Generate CNAME if custom domain is set
       (when (and org-personal-site-cname 
