@@ -4,6 +4,75 @@ A frictionless static site generator for Emacs org-mode that prioritizes ease of
 
 ## Features
 
+### Personal tech radar
+
+Create `content/radar.org` with a `#+RADAR: t` keyword where the diagram belongs.
+Use native Org states to place each technology:
+
+```org
+#+TITLE: Tech radar
+#+TODO: ADOPT(a@) TRIAL(t@) ASSESS(s@) | CAUTION(c@)
+#+STARTUP: logdrawer
+#+OPTIONS: todo:nil d:("LOGBOOK")
+#+RADAR: t
+
+* Trial
+** TRIAL Technology name
+:PROPERTIES:
+:CUSTOM_ID: technology-name
+:END:
+My experience with this technology and the reason for its position.
+```
+
+The states map to rings from the center outward:
+`ADOPT`, `TRIAL`, `ASSESS`, `CAUTION`.
+Legacy `USING`, `TRYING`, `WATCHING`, and `STEPPING_BACK` states still map to
+the same rings, so old snapshots remain exportable. Stable ring identifiers
+remain `using`, `trying`, `watching`, and `stepping-back`.
+The normal build generates a circular SVG with links to numbered text entries.
+It adds a navigation link when `content/radar.org` exists.
+The exporter changes only its temporary buffer. Source files remain unchanged.
+The page uses no JavaScript and inherits the active theme.
+
+Use `C-c C-t` to change a state. Org records the timestamp and prompts for a
+reason in `LOGBOOK`. Move the subtree under the matching section.
+Use `C-c C-z` to record other changes. Finish notes with `C-c C-c`.
+The export options hide state keywords in headings and include the logbook history.
+Each logbook uses a native expandable History disclosure.
+The diagram sits beside a named index on desktop and above it on mobile.
+Link each resource from its description.
+
+Existing `RADAR_RING` properties still work. Native radar states take precedence
+when both are present.
+
+For a quarterly snapshot, save the live radar and run
+`M-x org-personal-site-snapshot-radar`. Enter `YYYY-QN`, such as `2026-Q4`.
+The command creates `content/radar-2026-q4.org` without changing the live page.
+It refuses to overwrite snapshots and skips unchanged content.
+Build or preview normally to publish the new page.
+
+For an archive index, create `content/radar-archive.org` with a title and
+`#+RADAR_ARCHIVE_INDEX: t`. Export groups snapshot links by year, newest first.
+Use flat filenames so the existing pages project can publish them.
+Snapshots preserve content and logbooks. They inherit the current renderer and theme.
+
+Use stable, unique `CUSTOM_ID` values for permanent links. Without an ID, the
+exporter assigns an ID from the entry number. Crowded rings cause a build error
+instead of overlapping points. Split a large radar into smaller pages.
+
+Run the radar checks with:
+
+```sh
+emacs -Q --batch -L /path/to/simple-httpd -L . -l org-personal-site.el -l radar-tests.el -f ert-run-tests-batch-and-exit
+```
+
+### Site features
+
+Optional `content/links/site.css` extends the generated base theme. If
+`content/links/fonts.css` exists, it replaces remote font stylesheets. Static
+publishing includes local WOFF2 assets and text license files. HTML5 exports
+use one main landmark, a skip link, and current-page navigation markers.
+
 - **Emacs-native**: Pure Elisp implementation, no external scripts required
 - **Live preview**: Auto-rebuild on file changes with instant browser refresh
 - **Built-in themes**: OpenCode TUI, Light, and Gruvbox themes included
